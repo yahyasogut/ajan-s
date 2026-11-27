@@ -7,14 +7,31 @@
   var previewId = null;
   var agents = [];
 
-  var pins = {
-    done: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.2 6.4 11 12.5 4.8" fill="none" stroke="#3d2912" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    wait: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.2v4.1l2.4 1.5" fill="none" stroke="#3d2912" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="8" r="5.2" fill="none" stroke="#3d2912" stroke-width="1.6"/></svg>',
-    watch: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="#3d2912"/><circle cx="8" cy="8" r="5.2" fill="none" stroke="#3d2912" stroke-width="1.6"/></svg>',
-    hold: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="7" width="8" height="6" rx="1" fill="none" stroke="#3d2912" stroke-width="1.6"/><path d="M6 7V5.2a2 2 0 0 1 4 0V7" fill="none" stroke="#3d2912" stroke-width="1.6"/></svg>'
+  var units = {
+    scanner: { unit: "Piyasa", shirt: "#2c4a6e", talk: "right", line: "24 aday hazır" },
+    signal: { unit: "Sinyal", shirt: "#355848", talk: "left", line: "Kapıya bakıyorum" },
+    risk: { unit: "Risk", shirt: "#5c4032", talk: "right", line: "Geçiş kapalı" },
+    news: { unit: "Haber", shirt: "#3d4d68", talk: "left", line: "Öncelikli kart" },
+    lab: { unit: "Strateji", shirt: "#4a5564", talk: "right", line: "4 saat tutarlı" },
+    derivatives: { unit: "Türev", shirt: "#3c5348", talk: "left", line: "Harita hazır" }
   };
 
-  var plant = '<svg class="plant" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11" stroke="#2f6b45" stroke-width="1.6" fill="none"/><path d="M12 14c-3-1-5-4-5-7 3 0 5 2 5 5zM12 12c3-1 6-1 7-4-3 0-5 2-6 4z" fill="#3e8f5b"/></svg>';
+  function personMarkup(agent) {
+    var look = units[agent.id] || { unit: "Birim", shirt: "#3d4d68", talk: "right", line: agent.statusLabel };
+    return (
+      '<span class="person talk-' + look.talk + '" aria-hidden="true">' +
+        '<span class="bubble">' + escapeHtml(look.line) + "</span>" +
+        '<svg viewBox="0 0 80 96">' +
+          '<ellipse cx="40" cy="18" rx="13" ry="8" fill="#2a2118"/>' +
+          '<circle cx="40" cy="24" r="11" fill="#f0c9ae"/>' +
+          '<path d="M27 42h26l4 8-17 8-17-8z" fill="#fff"/>' +
+          '<path d="M20 50l20 10 20-10 6 40H14z" fill="' + look.shirt + '"/>' +
+          '<path d="M40 50l4 8-4 22-4-22z" fill="#c9842a"/>' +
+          '<path d="M20 54c-8 6-10 16-6 22" fill="none" stroke="' + look.shirt + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M60 54c8 6 10 16 6 22" fill="none" stroke="' + look.shirt + '" stroke-width="6" stroke-linecap="round"/>' +
+        "</svg></span>"
+    );
+  }
 
   function escapeHtml(value) {
     return String(value)
@@ -54,16 +71,17 @@
 
   function paintRooms() {
     floor.innerHTML = agents.map(function (agent) {
+      var look = units[agent.id] || { unit: "Birim" };
       var pressed = agent.id === activeId ? "true" : "false";
       var shown = agent.id === shownId() ? " is-shown" : "";
       return (
-        '<button class="room' + shown + '" type="button" data-id="' + escapeHtml(agent.id) + '" aria-pressed="' + pressed + '">' +
-          '<span class="room-head"><span><span class="name">' + escapeHtml(agent.name) + "</span>" +
-          '<span class="role">' + escapeHtml(agent.role) + "</span></span>" +
-          '<span class="pin" title="' + escapeHtml(agent.statusLabel) + '">' + pins[agent.status] + "</span></span>" +
-          '<span class="screen"><p>' + escapeHtml(agent.task) + "</p>" +
+        '<button class="room' + shown + '" type="button" data-id="' + escapeHtml(agent.id) + '" aria-pressed="' + pressed + '" aria-label="' + escapeHtml(look.unit + " birimi, " + agent.name) + '">' +
+          '<span class="unit">' + escapeHtml(look.unit) + "</span>" +
+          personMarkup(agent) +
+          '<span class="desk" aria-hidden="true"></span>' +
+          '<span class="badge"><span class="name">' + escapeHtml(agent.name) + "</span>" +
           '<span class="chip st-' + escapeHtml(agent.status) + '"><i></i>' + escapeHtml(agent.statusLabel) + "</span></span>" +
-          plant + '<span class="lamp" aria-hidden="true"></span></button>'
+          '<span class="lamp" aria-hidden="true"></span></button>'
       );
     }).join("");
   }
@@ -109,7 +127,7 @@
       var rooms = Array.prototype.slice.call(floor.querySelectorAll(".room"));
       var index = rooms.indexOf(document.activeElement);
       if (index < 0) return;
-      var columns = window.matchMedia("(max-width: 680px)").matches ? 1 : window.matchMedia("(max-width: 980px)").matches ? 2 : 3;
+      var columns = window.matchMedia("(max-width: 680px)").matches ? 1 : 2;
       var next = index;
       if (event.key === "ArrowRight") next = Math.min(rooms.length - 1, index + 1);
       if (event.key === "ArrowLeft") next = Math.max(0, index - 1);
